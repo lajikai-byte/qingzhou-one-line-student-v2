@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#163c34"><title>@@QZ_TITLE@@</title>
+<style>
+:root{color-scheme:light;--forest:#173e34;--ink:#183c32;--paper:#f9f6ec;--line:#cad0bf;--serif:"Songti SC","STSong",SimSun,Georgia,serif;--sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 var(--sans)}
+header{background:var(--forest);color:#fff8e4}.inner{width:min(1620px,calc(100% - clamp(24px,5.2vw,88px)));margin:auto}.bar,.tools{display:flex;align-items:center;justify-content:space-between;gap:16px}.bar{min-height:66px}.brand{display:flex;align-items:center;gap:12px;min-width:0}h1{margin:0;font:600 clamp(18px,2vw,29px)/1.3 var(--serif);letter-spacing:.025em}.boat{position:relative;width:34px;height:30px;flex:0 0 auto;border-bottom:2px solid #e1c493}.boat:after,.boat:before{content:"";position:absolute;bottom:5px;width:14px;background:#e1c493}.boat:before{left:0;height:20px;clip-path:polygon(100% 0,100% 100%,0 100%)}.boat:after{left:18px;height:13px;clip-path:polygon(0 0,95% 100%,0 100%)}
+a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;color:var(--forest);text-decoration-thickness:1px;text-underline-offset:4px;white-space:nowrap}.attachment{color:#fff4d1;font-weight:650}.tools{min-height:62px;flex-wrap:wrap;padding-block:7px}.project-label,.links{display:flex;align-items:center;gap:16px}.project-label{font-size:13px}.links{gap:22px}.links a{font-size:13px}
+select{font:600 15px var(--sans);color:var(--forest);background:#fffdf5;border:1px solid #acb7a4;border-radius:4px;max-width:100%;min-height:42px;padding:4px 9px;cursor:pointer}a:focus-visible,select:focus-visible{outline:3px solid #c96e42;outline-offset:3px}
+main{border-top:1px solid var(--line)}iframe{display:block;width:100%;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:540px;border:0;background:#f4f1e8}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+@media(max-width:650px){.bar{min-height:56px;gap:6px}.brand{gap:7px}.boat{transform:scale(.78);width:27px}.attachment{font-size:12px}.tools{display:grid;gap:0;min-height:0}.project-label{gap:9px;padding-top:3px}.project-label select{flex:1;min-width:0}.links{justify-content:flex-end;gap:22px}.links a{min-height:36px}.tools{padding-bottom:0}iframe{height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:480px}}
+</style></head>
+<body>
+<header><div class="bar inner"><div class="brand"><span class="boat" aria-hidden="true"></span><h1>@@QZ_TITLE@@</h1></div><a id="attachment" class="attachment" hidden download></a></div></header>
+<nav class="tools inner" aria-label="作品切换"><label class="project-label">选择作品 <select id="projects"></select></label><div class="links"><a id="solo" target="_blank" rel="noopener">单独试玩 ↗</a><a id="save" download>保存当前作品</a></div></nav>
+<main><iframe id="viewer" title="作品试玩" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe></main>
+<p class="sr" id="notice" aria-live="polite"></p><noscript>请启用 JavaScript 以选择和试玩作品。</noscript>
+<script id="bundle" type="application/json">@@QZ_DATA@@</script>
+<script>
+(() => {
+  'use strict';
+  const data=JSON.parse(document.getElementById('bundle').textContent);
+  const select=document.getElementById('projects'), viewer=document.getElementById('viewer');
+  const save=document.getElementById('save'), solo=document.getElementById('solo');
+  const groups=new Map(), prepared=new Map();
+  function unpack(text){return Uint8Array.from(atob(text),ch=>ch.charCodeAt(0));}
+  data.items.forEach((item,i)=>{
+    if(!groups.has(item.group)){
+      const group=document.createElement('optgroup');group.label=item.group;select.append(group);groups.set(item.group,group);
+    }
+    const option=document.createElement('option');option.value=String(i);option.textContent=item.label;groups.get(item.group).append(option);
+  });
+  function open(index){
+    const item=data.items[index];
+    if(!prepared.has(index)){
+      const bytes=unpack(item.data);
+      prepared.set(index,{html:new TextDecoder().decode(bytes),url:URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))});
+    }
+    const entry=prepared.get(index);select.value=String(index);
+    viewer.title=item.label;viewer.srcdoc=entry.html;
+    solo.href=save.href=entry.url;save.download=item.label+'.html';
+    document.getElementById('notice').textContent='正在试玩 '+item.label;
+  }
+  function fromHash(){const m=/^#work-(\d+)$/.exec(location.hash);const i=m?Number(m[1])-1:0;return i>=0&&i<data.items.length?i:0;}
+  select.addEventListener('change',()=>{const i=Number(select.value);open(i);try{history.replaceState(null,'','#work-'+(i+1));}catch{}});
+  window.addEventListener('hashchange',()=>open(fromHash()));
+  if(data.attachment){
+    const link=document.getElementById('attachment');
+    link.textContent=data.attachment.label;link.download=data.attachment.file;
+    link.href=URL.createObjectURL(new Blob([unpack(data.attachment.data)],{type:'application/octet-stream'}));link.hidden=false;
+  }
+  open(fromHash());
+})();
+</script></body></html>

@@ -1,0 +1,46 @@
+/* Qingzhou Motion v2 · optional material marks inherit the project's ink and paper */
+.qz-press {
+  transition: transform 130ms cubic-bezier(.2, .75, .3, 1);
+}
+.qz-press:not(:disabled):active {
+  transform: scale(.965);
+}
+.qz-press:focus-visible {
+  outline: 2px solid var(--qz-focus, #1661c8);
+  outline-offset: 4px;
+}
+.qz-fx-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.qz-paper-hinge { transform-origin: var(--qz-hinge, 50% 0); }
+.qz-imprint {
+  display: inline-block;
+  padding: .12em .45em;
+  line-height: 1.3;
+  border: 3px double currentColor;
+  color: var(--qz-ink, currentColor);
+  transform: rotate(var(--qz-mark-angle, -5deg));
+}
+.qz-tally {
+  display: inline-flex;
+  gap: .32em;
+  align-items: center;
+  color: var(--qz-ink, currentColor);
+}
+.qz-tally > [data-filled] {
+  display: block;
+  width: var(--qz-slot-size, .85em);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: var(--qz-slot-radius, 50%);
+}
+.qz-tally > [data-filled="true"] { background: currentColor; }
+@media (prefers-reduced-motion: reduce) {
+  .qz-press { transition: none; }
+  .qz-press:not(:disabled):active { transform: none; }
+}

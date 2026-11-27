@@ -1,0 +1,4 @@
+interface:
+  display_name: "轻舟 · 一句话小项目"
+  short_description: "把一句话做成有主题画面、操作手感和可见结果的离线网页小作品"
+  default_prompt: "用 $qingzhou-polish 做一张点开会升起一片星海的生日贺卡。"
