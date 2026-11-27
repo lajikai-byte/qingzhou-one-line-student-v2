@@ -10,4 +10,11 @@
 
 普通小项目以 15–20 分钟内交付为目标，实际用时取决于题目和环境。
 
+学生 ZIP 内含四个可离线打开的 V1 原版演示，解压后即可试玩。
+
+- [动效试玩间](play-effects.html)
+- [专注航站 · 翻牌计时器](examples/flip-timer.html)
+- [地铁调度实验](examples/metro-lab.html)
+- [雨落四拍 · 节奏游戏](examples/rain-rhythm.html)
+
 [学生入门说明](START-HERE.md) · [25 道课堂题](CLASS-PROMPTS.md) · [技能说明](.agents/skills/qingzhou-polish/SKILL.md)
