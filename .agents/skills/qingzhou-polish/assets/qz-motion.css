@@ -1,0 +1,23 @@
+/* Qingzhou Motion v1 · neutral primitives, theme in the project */
+.qz-press {
+  transition: transform 130ms cubic-bezier(.2, .75, .3, 1);
+}
+.qz-press:not(:disabled):active {
+  transform: scale(.965);
+}
+.qz-press:focus-visible {
+  outline: 2px solid var(--qz-focus, #1661c8);
+  outline-offset: 4px;
+}
+.qz-fx-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qz-press { transition: none; }
+  .qz-press:not(:disabled):active { transform: none; }
+}

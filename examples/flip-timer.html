@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101419">
+  <title>专注航站 · 30 秒倒计时</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      background: #101419;
+      color: #f4efe4;
+      --ink: #f4efe4;
+      --muted: #aab3bc;
+      --gold: #ffd069;
+      --label-font: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      min-width: 0;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 29%, #2f394477, transparent 65%),
+        linear-gradient(#9eb8d109 1px, transparent 1px) center top / 44px 44px,
+        linear-gradient(90deg, #9eb8d109 1px, transparent 1px) center top / 44px 44px,
+        #101419;
+    }
+
+    button { font: inherit; }
+    [hidden] { display: none !important; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .terminal {
+      --gutter: clamp(15px, 4vw, 40px);
+      width: min(calc(100% - var(--gutter) - var(--gutter)), 856px);
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: clamp(26px, 5vh, 48px) 0 24px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #95a0ab36;
+    }
+
+    .identity, .gate, .wayfinding {
+      display: flex;
+      align-items: center;
+    }
+
+    .identity { gap: 12px; }
+
+    .identity-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 42px;
+      height: 42px;
+      border-radius: 9px;
+      background: var(--gold);
+      color: #201b12;
+      box-shadow: inset 0 1px 0 #fff7d5a6, 0 3px 10px #0005;
+    }
+
+    .identity-icon svg { width: 26px; height: 26px; }
+
+    .identity-name { margin: 0 0 3px; font-size: 18px; font-weight: 720; letter-spacing: .11em; line-height: 1.2; }
+
+    .signage {
+      margin: 0;
+      color: var(--muted);
+      font: 600 10px/1.2 var(--label-font);
+      letter-spacing: .14em;
+    }
+
+    .gate { gap: 10px; }
+    .gate-label { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .gate-code { color: var(--gold); font: 700 20px/1 var(--label-font); letter-spacing: -.045em; }
+    .gate svg { width: 16px; height: 16px; color: var(--gold); }
+
+    .stage {
+      align-self: center;
+      padding: clamp(35px, 6vh, 66px) 0;
+    }
+
+    .board {
+      --status-color: #ffce70;
+      width: 100%;
+      position: relative;
+      border: 1px solid #434c56;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #262c33 0%, #1d232a 62%, #22282f 100%);
+      box-shadow: inset 0 1px 0 #bac4cc26, inset 0 -3px #12151a, 0 22px 60px #0007, 0 3px 7px #0008;
+    }
+
+    .board[data-state="running"] { --status-color: #ffd069; }
+    .board[data-state="paused"] { --status-color: #d3b9ff; }
+    .board[data-state="done"] { --status-color: #a4e8bb; }
+
+    .fastener {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border: 1px solid #59626b;
+      border-radius: 50%;
+      background: linear-gradient(140deg, #49525c 40%, #171b20 42% 61%, #373f47 63%);
+      box-shadow: 0 1px 2px #000a;
+      pointer-events: none;
+    }
+
+    .fastener:nth-of-type(1) { top: 9px; left: 10px; }
+    .fastener:nth-of-type(2) { top: 9px; right: 10px; }
+    .fastener:nth-of-type(3) { bottom: 10px; left: 10px; }
+    .fastener:nth-of-type(4) { bottom: 10px; right: 10px; }
+
+    .board-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 26px 29px 20px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--gold);
+    }
+
+    .eyebrow::before {
+      content: "";
+      flex: 0 0 13px;
+      height: 3px;
+      background: currentColor;
+    }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: clamp(23px, 5.5vw, 34px);
+      line-height: 1.22;
+      letter-spacing: .045em;
+      font-weight: 720;
+    }
+
+    .readiness {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 9px;
+      min-width: 116px;
+      padding: 9px 11px;
+      border: 1px solid #51555a;
+      border-radius: 7px;
+      background: #151a20;
+      box-shadow: inset 0 1px 3px #0006;
+    }
+
+    .readiness-light {
+      display: block;
+      width: 8px;
+      height: 8px;
+      color: var(--status-color);
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 9px 1px currentColor;
+    }
+
+    .readiness-local {
+      display: block;
+      color: var(--status-color);
+      font-size: 13px;
+      font-weight: 680;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .readiness-code { display: block; margin-top: 4px; font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
+
+    .display {
+      margin: 0 21px;
+      padding: 23px clamp(14px, 3.4vw, 32px) 22px;
+      border: 1px solid #3b444e;
+      border-radius: 13px;
+      background: #14191f;
+      box-shadow: inset 0 3px 17px #05070c92, 0 1px 0 #9ba6b51c;
+    }
+
+    .clock, .progress { width: min(100%, 555px); margin: 0 auto; }
+
+    .clock-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(18px, 7.5%, 45px) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-items: center;
+      row-gap: 9px;
+    }
+
+    .unit { justify-self: center; grid-row: 1; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+    .unit-min, .minutes { grid-column: 1; }
+    .unit-sec, .seconds { grid-column: 3; }
+    .unit span:first-child { font: 600 12px/1.1 system-ui, "Noto Sans CJK SC", sans-serif; }
+
+    .unit-group {
+      display: grid;
+      grid-row: 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(4px, 1.3vw, 10px);
+    }
+
+    .separator {
+      grid-area: 2 / 2;
+      display: grid;
+      justify-content: center;
+      align-content: center;
+      gap: clamp(9px, 2vw, 25px);
+      height: 100%;
+    }
+
+    .separator::before, .separator::after {
+      content: "";
+      width: clamp(6px, 1.1vw, 10px);
+      aspect-ratio: 1;
+      border: 1px solid #f3bd58;
+      border-radius: 2px;
+      background: #e7b552;
+      box-shadow: 0 0 8px #ffcf6e40, inset 0 1px 0 #fff2b580;
+    }
+
+    .digit {
+      position: relative;
+      aspect-ratio: .83;
+      container-type: inline-size;
+      perspective: 560px;
+      border: 1px solid #424b56;
+      border-radius: clamp(6px, 1.3vw, 11px);
+      background: #0e1116;
+      box-shadow: 0 5px 7px #0008;
+      --upper: #e7e3d9;
+      --lower: #d3d0c5;
+    }
+
+    .seconds .digit { --upper: #fffaee; --lower: #eae4d7; }
+
+    .digit::after {
+      position: absolute;
+      z-index: 3;
+      inset: calc(50% - 1px) 0 auto;
+      height: 2px;
+      content: "";
+      background: #101419;
+      box-shadow: 0 1px 0 #a9b3c116;
+    }
+
+    .face {
+      position: absolute;
+      inset-inline: 0;
+      height: 50%;
+      overflow: hidden;
+      backface-visibility: hidden;
+    }
+
+    .upper {
+      top: 0;
+      color: var(--upper);
+      border-radius: 9px 9px 0 0;
+      background: linear-gradient(180deg, #303842, #262d36);
+      box-shadow: inset 0 1px 0 #ffffff1d, inset 5px 0 7px -7px #050609, inset -5px 0 7px -7px #050609;
+      transform-origin: center bottom;
+    }
+
+    .lower {
+      bottom: 0;
+      color: var(--lower);
+      border-radius: 0 0 9px 9px;
+      background: linear-gradient(180deg, #222831, #1d232b);
+      box-shadow: inset 0 -2px 0 #101317, inset 5px 0 7px -7px #050609, inset -5px 0 7px -7px #050609;
+      transform-origin: center top;
+    }
+
+    .flap-number {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      transform: translateY(-1.6%);
+      font-family: Arial, "Helvetica Neue", sans-serif;
+      font-size: clamp(41px, 13vw, 142px);
+      font-size: 115cqw;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .upper .flap-number { top: 0; }
+    .lower .flap-number { bottom: 0; }
+    .fly-out { z-index: 2; }
+    .fly-in { z-index: 1; }
+
+    .progress { margin-top: 24px; }
+    .progress-text { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .progress-label { color: #c3c9ce; font-size: 11px; font-weight: 600; letter-spacing: .1em; }
+    .progress-count { color: var(--muted); font: 600 11px/1.2 var(--label-font); white-space: nowrap; }
+    .progress-count strong { color: var(--gold); font-weight: 700; }
+
+    .progress-track {
+      display: grid;
+      grid-template-columns: repeat(30, minmax(0, 1fr));
+      gap: clamp(2px, .65vw, 5px);
+      height: 5px;
+    }
+
+    .progress-step { min-width: 0; border-radius: 1px; background: #39424d; }
+    .progress-step:nth-child(5n) { margin-right: clamp(1px, .32vw, 4px); }
+    .progress-step:last-child { margin-right: 0; }
+    .progress-step[data-filled] { background: var(--gold); }
+
+    .board-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 21px 26px 24px;
+    }
+
+    .status-note { margin: 0; color: #c1c8cf; font-size: 14px; line-height: 1.55; }
+
+    .actions { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
+
+    .control {
+      min-height: 49px;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 130ms ease, border-color 130ms ease, transform 130ms ease;
+    }
+
+    .control:focus-visible { outline: 2px solid #fff3cd; outline-offset: 3px; }
+    .control:not(:disabled):active { transform: translateY(2px); }
+    .control svg { width: 17px; height: 17px; flex: 0 0 17px; }
+
+    .primary {
+      min-width: 146px;
+      color: #211a0d;
+      border-color: #ffdc89;
+      background: var(--gold);
+      box-shadow: inset 0 1px 0 #fff8d8ab, 0 2px 0 #a7752a, 0 4px 6px #0004;
+    }
+
+    .primary:hover { background: #ffdd87; }
+    .secondary { color: #e2e6e9; border-color: #515c68; background: #252d36; }
+    .secondary:hover:not(:disabled) { border-color: #82909e; background: #35404a; }
+    .secondary:disabled { color: #929da7; border-color: #3a4550; background: #212830; cursor: default; }
+    .icon-pause, .board[data-state="running"] .icon-play { display: none; }
+    .board[data-state="running"] .icon-pause { display: block; }
+
+    .terminal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      padding-top: 16px;
+      border-top: 1px solid #95a0ab36;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .wayfinding { gap: 9px; margin: 0; }
+    .wayfinding svg { width: 24px; height: 14px; color: var(--gold); }
+    .shortcuts { display: flex; align-items: center; gap: 14px; }
+    .shortcut { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+    kbd {
+      border: 1px solid #515b66;
+      border-radius: 4px;
+      padding: 3px 5px;
+      background: #1b222a;
+      font: 600 10px/1.1 var(--label-font);
+      color: #dce1e5;
+    }
+
+    @media (max-width: 650px) {
+      .board { border-radius: 15px; }
+      .board-head { padding: 20px 16px 15px; }
+      .eyebrow { gap: 5px; font-size: 9px; letter-spacing: .1em; }
+      .eyebrow::before { flex-basis: 9px; height: 2px; }
+      .readiness { min-width: 91px; gap: 7px; padding: 8px 9px; }
+      .readiness-light { width: 6px; height: 6px; }
+      .readiness-local { font-size: 12px; }
+      .readiness-code { font-size: 8px; }
+      .display { margin-inline: 11px; padding-block: 15px; border-radius: 9px; }
+      .clock-grid { row-gap: 7px; }
+      .upper { border-radius: 6px 6px 0 0; }
+      .lower { border-radius: 0 0 6px 6px; }
+      .progress { margin-top: 18px; }
+      .board-foot { flex-direction: column; align-items: stretch; padding: 15px 14px 19px; }
+      .status-note { font-size: 13px; }
+      .actions { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+      .control { min-width: 0; min-height: 46px; padding-inline: 8px; }
+      .gate-label { font-size: 10px; }
+      .gate { gap: 7px; }
+      .gate svg { width: 14px; height: 14px; }
+      .fastener:nth-of-type(1), .fastener:nth-of-type(2) { top: 6px; }
+      .fastener:nth-of-type(3), .fastener:nth-of-type(4) { bottom: 6px; }
+    }
+
+    @media (pointer: coarse) { .shortcuts { display: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .control { transition: none; }
+      .control:not(:disabled):active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <header class="masthead">
+      <div class="identity">
+        <span class="identity-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.4c.9 0 1.6.8 1.6 1.7v5.1l7 4.5v2.2l-7-2.2v4.2l2 1.6v1.8L12 20l-3.6 1.3v-1.8l2-1.6v-4.2l-7 2.2v-2.2l7-4.5V4.1c0-.9.7-1.7 1.6-1.7Z" transform="rotate(41 12 12)"/>
+          </svg>
+        </span>
+        <div>
+          <p class="identity-name">专注航站</p>
+          <p class="signage" lang="en">FOCUS TERMINAL</p>
+        </div>
+      </div>
+      <div class="gate">
+        <span class="gate-label">登机口</span>
+        <span class="gate-code">A01</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8"/></svg>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="board" data-state="ready" aria-labelledby="board-title">
+        <i class="fastener" aria-hidden="true"></i><i class="fastener" aria-hidden="true"></i>
+        <i class="fastener" aria-hidden="true"></i><i class="fastener" aria-hidden="true"></i>
+        <div class="board-head">
+          <div>
+            <p class="signage eyebrow" lang="en">DEPARTURE BOARD</p>
+            <h1 id="board-title">专注倒计时</h1>
+          </div>
+          <div class="readiness">
+            <span class="readiness-light" aria-hidden="true"></span>
+            <div>
+              <strong id="status-local" class="readiness-local">待起飞</strong>
+              <span id="status-code" class="readiness-code signage" lang="en">READY</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="display">
+          <div class="clock" role="timer" aria-live="off" aria-label="剩余时间">
+            <span id="time-text" class="visually-hidden">0 分 30 秒</span>
+            <div class="clock-grid" aria-hidden="true">
+              <div class="unit unit-min signage"><span>分</span><span lang="en">MIN</span></div>
+              <div class="unit unit-sec signage"><span>秒</span><span lang="en">SEC</span></div>
+              <div class="unit-group minutes">
+                <div class="digit"><div class="face upper"><span class="flap-number">0</span></div><div class="face lower"><span class="flap-number">0</span></div><div class="face upper fly-out" hidden><span class="flap-number"></span></div><div class="face lower fly-in" hidden><span class="flap-number"></span></div></div>
+                <div class="digit"><div class="face upper"><span class="flap-number">0</span></div><div class="face lower"><span class="flap-number">0</span></div><div class="face upper fly-out" hidden><span class="flap-number"></span></div><div class="face lower fly-in" hidden><span class="flap-number"></span></div></div>
+              </div>
+              <div class="separator"></div>
+              <div class="unit-group seconds">
+                <div class="digit"><div class="face upper"><span class="flap-number">3</span></div><div class="face lower"><span class="flap-number">3</span></div><div class="face upper fly-out" hidden><span class="flap-number"></span></div><div class="face lower fly-in" hidden><span class="flap-number"></span></div></div>
+                <div class="digit"><div class="face upper"><span class="flap-number">0</span></div><div class="face lower"><span class="flap-number">0</span></div><div class="face upper fly-out" hidden><span class="flap-number"></span></div><div class="face lower fly-in" hidden><span class="flap-number"></span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress">
+            <div class="progress-text" aria-hidden="true">
+              <span class="progress-label">航段进度</span>
+              <span class="progress-count"><strong id="elapsed">00</strong> / 30 秒</span>
+            </div>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="已专注时间，单位秒" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"></div>
+          </div>
+        </div>
+
+        <div class="board-foot">
+          <p id="status-note" class="status-note">准备好就开始，计时 30 秒。</p>
+          <div class="actions">
+            <button id="toggle" type="button" class="control primary" aria-keyshortcuts="Space">
+              <svg class="icon-play" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5.8 3.6v12.8L16 10 5.8 3.6Z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5.4 3.9h3.1v12.2H5.4zm6.1 0h3.1v12.2h-3.1z"/></svg>
+              <span id="toggle-label">开始专注</span>
+            </button>
+            <button id="restart" type="button" class="control secondary" aria-keyshortcuts="Shift+R" disabled>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4.5v4h4M3.6 8.5a6.55 6.55 0 1 1 1.1 6"/></svg>
+              <span>重新开始</span>
+            </button>
+          </div>
+          <span id="announcer" class="visually-hidden" role="status" aria-atomic="true"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="terminal-foot">
+      <p class="wayfinding">
+        <svg viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 3.5h22M1 7h22" stroke-dasharray="3 2"/><path d="M1 10.5h22"/></svg>
+        一次只做一件事。
+      </p>
+      <div class="shortcuts" role="group" aria-label="键盘快捷键">
+        <span class="shortcut"><kbd>空格</kbd> 控制计时</span>
+        <span class="shortcut"><kbd>Shift + R</kbd> 重新开始</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DURATION = 30_000;
+      const SECOND = 1_000;
+      const pad = (number) => String(number).padStart(2, '0');
+      const byId = (id) => document.getElementById(id);
+      const board = document.querySelector('.board');
+      const toggle = byId('toggle');
+      const restart = byId('restart');
+      const toggleLabel = byId('toggle-label');
+      const statusLocal = byId('status-local');
+      const statusCode = byId('status-code');
+      const note = byId('status-note');
+      const announcer = byId('announcer');
+      const timeText = byId('time-text');
+      const elapsedText = byId('elapsed');
+      const track = byId('progress-track');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      const states = {
+        ready: ['待起飞', 'READY', '开始专注', '准备好就开始，计时 30 秒。'],
+        running: ['专注中', 'IN FLIGHT', '暂停', '现在，把注意力留在眼前这一件事上。'],
+        paused: ['已暂停', 'ON HOLD', '继续专注', '计时已暂停，随时可以继续。'],
+        done: ['已到达', 'ARRIVED', '再来 30 秒', '30 秒专注完成，歇一下也可以。']
+      };
+
+      const digits = [...document.querySelectorAll('.digit')].map((digit) => {
+        const [upperFace, lowerFace, flyOut, flyIn] = digit.children;
+        const upper = upperFace.firstElementChild;
+        return {
+          upper,
+          lower: lowerFace.firstElementChild,
+          flyOut,
+          flyIn,
+          value: upper.textContent,
+          animations: null
+        };
+      });
+
+      const progressSteps = Array.from({ length: DURATION / SECOND }, () => {
+        const step = document.createElement('span');
+        step.className = 'progress-step';
+        step.setAttribute('aria-hidden', 'true');
+        return step;
+      });
+      track.append(...progressSteps);
+
+      let state = 'ready';
+      let remaining = DURATION;
+      let deadline = 0;
+      let scheduled;
+      let renderedSeconds = -1;
+
+      function stopFlip(digit) {
+        const animations = digit.animations;
+        digit.animations = null;
+        animations?.forEach((animation) => animation.cancel());
+        digit.flyOut.hidden = true;
+        digit.flyIn.hidden = true;
+        digit.lower.textContent = digit.value;
+      }
+
+      function paintDigit(digit, value) {
+        if (digit.value === value) return;
+        const before = digit.value;
+        stopFlip(digit);
+        digit.value = value;
+        digit.upper.textContent = value;
+
+        if (reduceMotion.matches || !digit.flyOut.animate) {
+          digit.lower.textContent = value;
+          return;
+        }
+
+        digit.flyOut.firstElementChild.textContent = before;
+        digit.flyIn.firstElementChild.textContent = value;
+        digit.flyOut.hidden = false;
+        digit.flyIn.hidden = false;
+
+        const out = digit.flyOut.animate([
+          { transform: 'rotateX(0deg)', filter: 'brightness(1)' },
+          { transform: 'rotateX(-90deg)', filter: 'brightness(.68)' }
+        ], { duration: 121, easing: 'cubic-bezier(.55,.04,.82,.52)', fill: 'both' });
+
+        const incoming = digit.flyIn.animate([
+          { transform: 'rotateX(90deg)', filter: 'brightness(1.25)' },
+          { transform: 'rotateX(0deg)', filter: 'brightness(1)' }
+        ], { delay: 118, duration: 154, easing: 'cubic-bezier(.1,.58,.23,1)', fill: 'both' });
+
+        const active = digit.animations = [out, incoming];
+        incoming.onfinish = () => {
+          if (digit.animations === active) stopFlip(digit);
+        };
+      }
+
+      function renderTime() {
+        const secondsLeft = Math.ceil(remaining / SECOND);
+        if (secondsLeft === renderedSeconds) return;
+        renderedSeconds = secondsLeft;
+
+        const minutes = Math.floor(secondsLeft / 60);
+        const seconds = secondsLeft % 60;
+        const code = pad(minutes) + pad(seconds);
+        digits.forEach((digit, index) => paintDigit(digit, code[index]));
+
+        const elapsed = DURATION / SECOND - secondsLeft;
+        timeText.textContent = `${minutes} 分 ${seconds} 秒`;
+        elapsedText.textContent = pad(elapsed);
+        track.setAttribute('aria-valuenow', String(elapsed));
+        progressSteps.forEach((step, index) => step.toggleAttribute('data-filled', index < elapsed));
+      }
+
+      function changeState(next) {
+        state = next;
+        board.dataset.state = state;
+        const [local, code, button, message] = states[state];
+        statusLocal.textContent = local;
+        statusCode.textContent = code;
+        toggleLabel.textContent = button;
+        note.textContent = message;
+        restart.disabled = state === 'ready';
+        announcer.textContent = state === 'done' ? '已到达，30 秒专注完成。' : local;
+      }
+
+      function finish() {
+        remaining = 0;
+        renderTime();
+        changeState('done');
+      }
+
+      function sync() {
+        window.clearTimeout(scheduled);
+        if (state !== 'running') return;
+
+        // Derive every tick from the deadline, including after a background tab wakes up.
+        remaining = Math.max(0, deadline - performance.now());
+        if (remaining === 0) {
+          finish();
+          return;
+        }
+
+        renderTime();
+        const nextBoundary = remaining - (renderedSeconds - 1) * SECOND;
+        scheduled = window.setTimeout(sync, Math.max(1, Math.ceil(nextBoundary)));
+      }
+
+      function run(restartFromFull) {
+        if (restartFromFull) remaining = DURATION;
+        deadline = performance.now() + remaining;
+        if (state !== 'running') changeState('running');
+        sync();
+      }
+
+      function toggleTimer() {
+        if (state === 'running') {
+          window.clearTimeout(scheduled);
+          remaining = Math.max(0, deadline - performance.now());
+          if (remaining === 0) {
+            finish();
+            return;
+          }
+          changeState('paused');
+          renderTime();
+          return;
+        }
+        run(state !== 'paused');
+      }
+
+      toggle.addEventListener('click', toggleTimer);
+      restart.addEventListener('click', () => run(true));
+      document.addEventListener('visibilitychange', sync);
+      window.addEventListener('pageshow', sync);
+      reduceMotion.addEventListener?.('change', (event) => {
+        if (event.matches) digits.forEach(stopFlip);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+        if (event.shiftKey && event.key.toLowerCase() === 'r' && !restart.disabled) {
+          event.preventDefault();
+          run(true);
+        } else if (event.code === 'Space' && !event.shiftKey && !event.target.closest?.('button, a[href]')) {
+          event.preventDefault();
+          toggleTimer();
+        }
+      });
+
+      renderTime();
+    })();
+  </script>
+</body>
+</html>

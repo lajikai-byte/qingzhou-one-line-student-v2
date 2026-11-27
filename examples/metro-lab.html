@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>轨道实验室 · 下一班，还有多久？</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f3f3ed;
+  --white: #fcfcf8;
+  --ink: #181b32;
+  --soft: #535866;
+  --line: #d9dacf;
+  --blue: #3147dc;
+  --blue-dark: #283ac3;
+  --leaf: #a5baae;
+  --yellow: #f5be48;
+  --red: #e56a54;
+  --console: #181c34;
+  --unit: #a8afcb;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
+.wrap { width: min(1160px, calc(100% - 64px)); margin: auto; }
+.mast {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.brand, .experiment, .map-title, .destination, .console-title, .reset, .station-kicker {
+  display: flex;
+  align-items: center;
+}
+.brand { gap: 11px; }
+.brand-mark {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--blue);
+}
+.brand-copy { display: flex; flex-direction: column; gap: 3px; }
+.brand-copy b { font-size: 16px; font-weight: 850; line-height: 1.1; letter-spacing: .04em; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.brand-copy small { color: var(--soft); font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: .20em; }
+.experiment { gap: 8px; color: var(--soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.experiment::before { content: ""; width: 7px; height: 7px; background: var(--blue); border-radius: 50%; }
+.intro { padding: 33px 0 28px; }
+.kicker { display: flex; align-items: center; gap: 10px; color: var(--blue-dark); font-size: 12px; font-weight: 750; letter-spacing: .12em; }
+.kicker::before { content: ""; width: 22px; height: 2px; background: var(--blue); }
+.kicker .mono { letter-spacing: .08em; }
+h1 { margin: 8px 0 10px; font-size: clamp(41px, 5.7vw, 78px); font-weight: 900; line-height: 1.13; letter-spacing: -.065em; }
+h1 span { color: var(--blue); }
+.intro p { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.7; }
+.board { display: grid; grid-template-columns: minmax(0, 2.06fr) minmax(310px, 1fr); grid-template-areas: "map console"; gap: 14px; }
+.map {
+  grid-area: map;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--white);
+}
+.map-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 17px 20px; border-bottom: 1px solid var(--line); }
+.map-title { gap: 10px; }
+.line-no {
+  display: grid;
+  width: 38px;
+  height: 32px;
+  place-items: center;
+  color: white;
+  border-radius: 8px;
+  background: var(--blue);
+  font-size: 18px;
+  font-weight: 800;
+}
+.map-head h2 { margin: 0; white-space: nowrap; font-size: 16px; font-weight: 850; line-height: 1.25; }
+.map-head h2 small { margin-left: 6px; color: var(--soft); font: 700 10px var(--mono); letter-spacing: .07em; }
+.destination { gap: 7px; color: var(--soft); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.destination svg { color: var(--blue); }
+.map-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 316px;
+  background-color: #f8f9f3;
+  background-image: linear-gradient(#e6e8df 1px, transparent 1px), linear-gradient(90deg, #e6e8df 1px, transparent 1px);
+  background-position: center;
+  background-size: 23px 23px;
+}
+.tracks { width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none; }
+.track { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.track-main { stroke: var(--blue); stroke-width: 7; }
+.track-other { stroke: var(--leaf); stroke-width: 4; }
+.mobile-tracks { display: none; }
+.transfer-key {
+  position: absolute;
+  top: 9%;
+  left: 58.6%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4f6357;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.transfer-key span:first-child { padding: 4px 5px; border: 1px solid #b3c4b6; border-radius: 4px; background: #ebf1e9; font-size: 11px; }
+.map-hint {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  z-index: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--soft);
+}
+.map-hint svg { color: var(--blue); }
+.station {
+  --signal: var(--blue);
+  position: absolute;
+  z-index: 1;
+  left: var(--dx);
+  top: var(--dy);
+  transform: translate(-50%, -20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(75px, 13%, 106px);
+  min-height: 90px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 0 4px;
+  background: transparent;
+  color: var(--ink);
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.station[data-level="1"] { --signal: #a26300; }
+.station[data-level="2"] { --signal: #c74732; }
+.station:focus-visible { z-index: 3; outline-offset: 0; }
+.station-dot {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+}
+.dot-core {
+  width: 19px;
+  height: 19px;
+  border: 4px solid currentColor;
+  background: var(--white);
+  color: var(--blue);
+  border-radius: 50%;
+  transition: box-shadow .17s ease, transform .17s ease;
+}
+.station[data-level="1"] .dot-core { background: var(--yellow); }
+.station[data-level="2"] .dot-core { background: var(--red); }
+.station[data-selected="true"] { z-index: 2; }
+.station[data-selected="true"] .dot-core {
+  box-shadow: 0 0 0 3px #f8f9f3, 0 0 0 5px #3147dc66;
+  transform: scale(1.13);
+}
+.station:hover:not([data-selected="true"]) .dot-core { transform: scale(1.12); }
+.station-label { display: grid; min-width: max-content; justify-items: center; gap: 4px; }
+.station-name { font-size: 13px; font-weight: 850; line-height: 1.15; white-space: nowrap; }
+.station[data-selected="true"] .station-name { color: var(--blue-dark); }
+.station-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #ebede5;
+  color: #414657;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+.station[data-level="1"] .station-wait { color: #704c0e; background: #fff0c9; }
+.station[data-level="2"] .station-wait { color: #952d21; background: #fbe5de; }
+.beads { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; }
+.bead { display: block; width: 5px; height: 5px; background: var(--signal); border-radius: 50%; opacity: 0; transform: translateY(3px); transition: opacity .16s ease, transform .16s ease; }
+.station[data-level="1"] .bead:nth-child(2), .station[data-level="2"] .bead { opacity: 1; transform: translateY(0); }
+.map-key { min-height: 63px; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 12px; border-top: 1px solid var(--line); }
+.legend, .legend-options, .legend-options li { display: flex; align-items: center; }
+.legend { gap: 10px; flex-wrap: wrap; }
+.legend-label { color: var(--soft); font-size: 11px; font-weight: 750; }
+.legend-options { list-style: none; gap: 9px; padding: 0; margin: 0; }
+.legend-options li { gap: 4px; color: var(--soft); font-size: 11px; white-space: nowrap; }
+.legend-dot { width: 9px; height: 9px; border: 2px solid var(--blue); border-radius: 50%; background: var(--white); }
+.legend-dot.one { background: var(--yellow); }
+.legend-dot.more { background: var(--red); }
+.map-key-note { color: var(--soft); font-size: 10px; white-space: nowrap; }
+.console { grid-area: console; display: flex; flex-direction: column; min-width: 0; border-radius: 18px; background: var(--console); color: #fff; }
+.controls { grid-area: controls; padding: 20px 23px 22px; }
+.console-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.console-title { margin: 0; gap: 8px; color: #f1f3fc; font-size: 14px; font-weight: 750; }
+.console-title svg { color: #a3afff; }
+.reset { padding: 0 8px; gap: 6px; min-height: 33px; border: 1px solid #414965; border-radius: 7px; background: transparent; color: #e2e6fa; font-size: 11px; font-weight: 650; }
+.reset:hover { border-color: #8795c7; background: #222944; }
+.console button:focus-visible, .console input:focus-visible { outline-color: #e1e6ff; }
+.value-line { margin-top: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.value-line label { color: #d8ddf3; font-size: 13px; font-weight: 700; white-space: nowrap; }
+#interval-value { color: #fff; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; line-height: 1; }
+.interval-num { font: 760 42px/.98 var(--mono); letter-spacing: -.075em; }
+.interval-unit { color: var(--unit); font-size: 12px; font-weight: 700; margin-right: 2px; }
+.range { position: relative; margin-top: 5px; }
+.range input {
+  --progress: 30%;
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.range input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #a3afff var(--progress), #424a6b var(--progress));
+}
+.range input::-moz-range-track {
+  height: 5px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #a3afff var(--progress), #424a6b var(--progress));
+}
+.range input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  margin-top: -7px;
+  border: 3px solid #a3afff;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px #a3afff23;
+}
+.range input::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 3px solid #a3afff;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px #a3afff23;
+}
+.ticks { display: flex; justify-content: space-between; color: #bec6e5; font: 600 10px/1 var(--mono); }
+.presets { display: flex; gap: 6px; margin-top: 16px; }
+.preset {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 5px;
+  border: 1px solid #49516d;
+  border-radius: 7px;
+  background: transparent;
+  color: #dde2fb;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.preset:hover { border-color: #a3afff; }
+.preset[aria-pressed="true"] { border-color: #a3afff; background: #a3afff; color: #181c34; }
+.preset span { font: 750 10px/1 var(--mono); }
+.readout { grid-area: readout; flex: 1; border-top: 1px solid #3a425f; padding: 19px 23px 18px; }
+.station-kicker { justify-content: space-between; gap: 7px; }
+.station-kicker h2 { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 850; line-height: 1.2; }
+.station-kicker h2 svg { flex: 0 0 auto; color: #a3afff; }
+.status { border-radius: 4px; padding: 4px 6px; background: #2f3a53; color: #d9e3ff; font-size: 10px; font-weight: 750; white-space: nowrap; }
+.status[data-level="1"] { background: #59462b; color: #ffe2a2; }
+.status[data-level="2"] { background: #593839; color: #ffd0c5; }
+.metrics { margin: 15px 0 0; display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; }
+.metric:last-child { border-left: 1px solid #3f4864; padding-left: 14px; }
+.metric dt { color: #bec6e5; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.metric dd { margin: 4px 0 0; display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.metric dd b { font: 760 28px/1.1 var(--mono); letter-spacing: -.06em; color: #fff; }
+.metric dd small { color: #c1c9e6; font-size: 11px; font-weight: 700; }
+.station-caption { margin: 13px 0 0; color: #bec6e5; font-size: 11px; line-height: 1.5; }
+.station-caption b { color: #f3f4fb; font-weight: 700; }
+.method { margin: 14px 0 28px; padding: 0 3px; color: var(--soft); }
+.method summary { list-style: none; cursor: pointer; width: fit-content; min-height: 38px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; }
+.method summary::-webkit-details-marker { display: none; }
+.method summary > svg { color: var(--blue); }
+.method summary .chevron { transition: transform .16s ease; }
+.method[open] summary .chevron { transform: rotate(180deg); }
+.method p { max-width: 740px; margin: 2px 0 7px; font-size: 12px; line-height: 1.85; }
+.sr-only { width: 1px; height: 1px; padding: 0; margin: -1px; position: absolute; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 980px) and (min-width: 801px) {
+  .wrap { width: calc(100% - 40px); }
+  .map-head, .map-key { padding-left: 15px; padding-right: 15px; }
+  .map-key-note { display: none; }
+}
+@media (max-width: 800px) {
+  .wrap { width: min(560px, calc(100% - 32px)); }
+  .mast { height: 58px; }
+  .brand-mark { width: 33px; height: 33px; border-radius: 7px; }
+  .brand-mark svg { width: 19px; height: 19px; }
+  .brand-copy b { font-size: 14px; }
+  .brand-copy small { font-size: 8px; }
+  .experiment { font-size: 10px; }
+  .intro { padding: 22px 0 19px; }
+  .kicker { font-size: 10px; gap: 7px; }
+  .kicker::before { width: 16px; }
+  h1 { margin: 6px 0 7px; font-size: clamp(29px, 10.6vw, 55px); }
+  .intro p { font-size: 12px; }
+  .board { grid-template-areas: "controls" "map" "readout"; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .console { display: contents; }
+  .controls, .readout { background: var(--console); color: #fff; border-radius: 13px; }
+  .controls { padding: 13px 15px 14px; }
+  .readout { padding: 16px 15px; border: 0; }
+  .reset { min-height: 32px; }
+  .value-line { margin-top: 9px; }
+  .interval-num { font-size: 36px; }
+  .range { margin-top: 0; }
+  .range input { height: 40px; }
+  .presets { margin-top: 10px; }
+  .preset { min-height: 36px; }
+  .map { border-radius: 13px; }
+  .map-head { padding: 11px 13px; }
+  .map-title { gap: 7px; }
+  .line-no { width: 32px; height: 28px; border-radius: 6px; font-size: 16px; }
+  .map-head h2 { font-size: 14px; }
+  .map-head h2 small { display: none; }
+  .map-stage { min-height: 320px; }
+  .desktop-tracks { display: none; }
+  .mobile-tracks { display: block; }
+  .track-main { stroke-width: 6; }
+  .track-other { stroke-width: 3; }
+  .map-hint { top: 13px; left: auto; right: 12px; font-size: 9px; }
+  .transfer-key { left: 6%; top: 65%; }
+  .transfer-key span:last-child { display: none; }
+  .station { left: var(--mx); top: var(--my); transform: translate(-20px, -50%); flex-direction: row; width: max-content; min-width: 120px; min-height: 44px; padding: 0 8px 0 0; text-align: left; }
+  .station-label { justify-items: start; gap: 4px; grid-auto-flow: column; align-items: center; }
+  .station-name { font-size: 12px; }
+  .station-wait { margin-left: 3px; }
+  .beads { top: 50%; left: -3px; transform: translate(-88%, -50%); }
+  .map-key { min-height: 45px; padding: 8px 12px; }
+  .map-key-note { font-size: 9px; }
+  .legend { gap: 6px 9px; }
+  .legend-label, .legend-options li { font-size: 10px; }
+  .method { margin: 8px 0 20px; }
+}
+@media (pointer: coarse) {
+  .reset, .preset { min-height: 44px; }
+  .range input { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M9 18l-2 3m8-3 2 3M9 14.5h.01m6 0h.01"/>
+        </svg>
+      </span>
+      <span class="brand-copy"><b>轨道实验室</b><small class="mono">METRO LAB</small></span>
+    </div>
+    <span class="experiment">虚拟线路 · 实验模式</span>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="kicker"><span class="mono">01</span> 线路调度实验</div>
+      <h1 id="page-title">下一班，<span>还有多久？</span></h1>
+      <p>拖动发车间隔，看看哪座站最先排起长队。</p>
+    </section>
+
+    <div class="board">
+      <div class="console">
+        <section class="controls" aria-labelledby="console-title">
+          <div class="console-head">
+            <h2 class="console-title" id="console-title">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m5 1v4m-4 1v4"/></svg>
+              调度台
+            </h2>
+            <button class="reset" type="button" id="reset">
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a6 6 0 1 1 2 6M4 4v5h5"/></svg>
+              重置
+            </button>
+          </div>
+          <div class="value-line">
+            <label for="headway">发车间隔</label>
+            <div id="interval-value" aria-hidden="true"><b class="interval-num" id="interval-min">2</b><span class="interval-unit">分</span><b class="interval-num" id="interval-sec">30</b><span class="interval-unit">秒</span></div>
+          </div>
+          <div class="range">
+            <input type="range" id="headway" min="60" max="360" step="15" value="150" aria-valuetext="2分30秒">
+            <div class="ticks" aria-hidden="true"><span>1:00</span><span>3:30</span><span>6:00</span></div>
+          </div>
+          <div class="presets" aria-label="发车间隔预设" role="group">
+            <button type="button" class="preset" data-headway="90" aria-pressed="false">加密 <span>1:30</span></button>
+            <button type="button" class="preset" data-headway="150" aria-pressed="true">基准 <span>2:30</span></button>
+            <button type="button" class="preset" data-headway="270" aria-pressed="false">减班 <span>4:30</span></button>
+          </div>
+        </section>
+        <section class="readout" aria-labelledby="station-name">
+          <div class="station-kicker">
+            <h2>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2"/></svg>
+              <span id="station-name">中环站</span>
+            </h2>
+            <span class="status" id="station-status" data-level="2">滞留超过一班</span>
+          </div>
+          <dl class="metrics">
+            <div class="metric">
+              <dt>平均候车</dt>
+              <dd id="mean-wait"><b></b><small>分</small><b></b><small>秒</small></dd>
+            </div>
+            <div class="metric">
+              <dt>发车后滞留</dt>
+              <dd><b id="left-behind"></b><small>人</small></dd>
+            </div>
+          </dl>
+          <p class="station-caption">每分钟到站 <b id="station-flow"></b> 人 · 每班可上 <b id="station-seats"></b> 人</p>
+        </section>
+      </div>
+
+      <section class="map" aria-labelledby="map-title">
+        <div class="map-head">
+          <div class="map-title">
+            <div class="line-no mono" aria-label="01号线">01</div>
+            <h2 id="map-title">蓝线 <small>BLUE LINE</small></h2>
+          </div>
+          <span class="destination">往滨海方向 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10m-4-4 4 4-4 4"/></svg></span>
+        </div>
+        <div class="map-stage">
+          <svg class="tracks desktop-tracks" viewBox="0 0 760 350" preserveAspectRatio="none" aria-hidden="true">
+            <path class="track track-other" d="M448 0V47L355 140V226L304 277V350"/>
+            <path class="track track-main" d="M48 225H202L287 140H520L606 226H713"/>
+            <path class="track track-main" d="M702 216L713 226L702 236" style="stroke-width:4"/>
+          </svg>
+          <svg class="tracks mobile-tracks" viewBox="0 0 350 320" preserveAspectRatio="none" aria-hidden="true">
+            <path class="track track-other" d="M0 212H51L95 168"/>
+            <path class="track track-main" d="M65 27V114L95 144V300"/>
+            <path class="track track-main" d="M88 291L95 300L102 291" style="stroke-width:3.5"/>
+          </svg>
+          <div class="transfer-key" aria-hidden="true"><span class="mono">04</span><span>换乘线示意</span></div>
+          <p class="map-hint">
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.8l9.1 5.1-4 .9-1.5 4L3 2.8z"/></svg>
+            点选车站查看详情
+          </p>
+          <div id="stations" role="group" aria-label="蓝线车站"></div>
+        </div>
+        <div class="map-key">
+          <div class="legend">
+            <span class="legend-label">发车后滞留</span>
+            <ul class="legend-options" aria-label="站点颜色图例">
+              <li><span class="legend-dot" aria-hidden="true"></span>无</li>
+              <li><span class="legend-dot one" aria-hidden="true"></span>不超过一班</li>
+              <li><span class="legend-dot more" aria-hidden="true"></span>超过一班</li>
+            </ul>
+          </div>
+          <span class="map-key-note">时间为平均候车</span>
+        </div>
+      </section>
+    </div>
+
+    <details class="method">
+      <summary>
+        <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M10 9v4m0-6.3h.01"/></svg>
+        这个实验怎么算？
+        <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
+      </summary>
+      <p>从空站台开始，各站都有均匀到达的乘客。列车按设定间隔发车，在每站提供固定的上车名额。乘客先到先上，没上车的留下等下一班。各站独立计算，不模拟行车时间、换乘或上下车对下游座位的影响。</p>
+      <p>「平均候车」计算前 30 分钟内到站的乘客从到站到上车的平均时间。 「发车后滞留」统计这 30 分钟内最后一班列车开走时还在排队的人。线路和客流均为示意。</p>
+    </details>
+    <div class="sr-only" id="announcement" role="status" aria-atomic="true"></div>
+  </main>
+</div>
+<script>
+"use strict";
+const WINDOW_SECONDS = 30 * 60;
+const INITIAL = { headway: 150, selected: "central" };
+const stations = [
+  { id: "lake", name: "湖畔", flow: 16, seats: 88, desktop: [70, 225], mobile: [65, 45] },
+  { id: "campus", name: "学府路", flow: 21, seats: 68, desktop: [194, 225], mobile: [65, 103] },
+  { id: "central", name: "中环", flow: 36, seats: 72, desktop: [355, 140], mobile: [95, 168] },
+  { id: "river", name: "江湾", flow: 27, seats: 65, desktop: [513, 140], mobile: [95, 226] },
+  { id: "coast", name: "滨海", flow: 14, seats: 54, desktop: [674, 226], mobile: [95, 284] }
+];
+const state = { ...INITIAL };
+const statusText = ["无滞留", "滞留不超过一班", "滞留超过一班"];
+const range = document.getElementById("headway");
+const presetButtons = Array.from(document.querySelectorAll(".preset"));
+const stationLayer = document.getElementById("stations");
+const shortSeconds = (seconds) => String(seconds % 60).padStart(2, "0");
+const wholeMinutes = (seconds) => Math.floor(seconds / 60);
+const speechTime = (seconds) => seconds < 60 ? `${seconds}秒` : `${wholeMinutes(seconds)}分${seconds % 60 ? `${seconds % 60}秒` : ""}`;
+const chartTime = (seconds) => `${wholeMinutes(seconds)}:${shortSeconds(seconds)}`;
+
+// Assign evenly arriving passengers to departure slots in FIFO order.
+// The first train departs one headway after the experiment starts.
+function simulate(station, headway) {
+  const passengerCount = station.flow * WINDOW_SECONDS / 60;
+  const lastTrain = Math.floor(WINDOW_SECONDS / headway);
+  const lastDeparture = lastTrain * headway;
+  let trip = 1, occupied = 0, totalWait = 0, remaining = 0;
+  for (let index = 0; index < passengerCount; index++) {
+    const arrivalNumerator = (2 * index + 1) * 30;
+    const arrival = arrivalNumerator / station.flow;
+    const earliestTrip = Math.ceil(arrivalNumerator / (station.flow * headway));
+    if (earliestTrip > trip) {
+      trip = earliestTrip;
+      occupied = 0;
+    }
+    if (occupied === station.seats) {
+      trip++;
+      occupied = 0;
+    }
+    occupied++;
+    totalWait += trip * headway - arrival;
+    if (arrivalNumerator <= lastDeparture * station.flow && trip > lastTrain) remaining++;
+  }
+  return {
+    mean: Math.round(totalWait / passengerCount),
+    remaining,
+    level: remaining === 0 ? 0 : remaining <= station.seats ? 1 : 2
+  };
+}
+
+const stationButtons = stations.map((station) => {
+  const button = document.createElement("button");
+  button.className = "station";
+  button.type = "button";
+  button.style.setProperty("--dx", `${100 * station.desktop[0] / 760}%`);
+  button.style.setProperty("--dy", `${100 * station.desktop[1] / 350}%`);
+  button.style.setProperty("--mx", `${100 * station.mobile[0] / 350}%`);
+  button.style.setProperty("--my", `${100 * station.mobile[1] / 320}%`);
+  button.innerHTML = `
+    <span class="station-dot" aria-hidden="true">
+      <span class="dot-core"></span>
+      <span class="beads"><i class="bead"></i><i class="bead"></i><i class="bead"></i></span>
+    </span>
+    <span class="station-label"><span class="station-name">${station.name}</span><span class="station-wait mono"></span></span>`;
+  button.addEventListener("click", () => {
+    state.selected = station.id;
+    update();
+    announce();
+  });
+  stationLayer.append(button);
+  return button;
+});
+
+const intervalMin = document.getElementById("interval-min");
+const intervalSec = document.getElementById("interval-sec");
+const stationName = document.getElementById("station-name");
+const stationStatus = document.getElementById("station-status");
+const [waitMin, waitSec] = document.querySelectorAll("#mean-wait b");
+const leftBehind = document.getElementById("left-behind");
+const flow = document.getElementById("station-flow");
+const seats = document.getElementById("station-seats");
+const announcement = document.getElementById("announcement");
+let selectedResult;
+
+function update() {
+  const headway = state.headway;
+  range.value = headway;
+  range.style.setProperty("--progress", `${100 * (headway - Number(range.min)) / (Number(range.max) - Number(range.min))}%`);
+  range.setAttribute("aria-valuetext", speechTime(headway));
+  intervalMin.textContent = wholeMinutes(headway);
+  intervalSec.textContent = shortSeconds(headway);
+  presetButtons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.headway) === headway)));
+
+  stations.forEach((station, index) => {
+    const stats = simulate(station, headway);
+    const selected = station.id === state.selected;
+    const button = stationButtons[index];
+    button.dataset.level = stats.level;
+    button.dataset.selected = String(selected);
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-label", `${station.name}站，平均候车 ${speechTime(stats.mean)}，发车后滞留 ${stats.remaining} 人`);
+    button.querySelector(".station-wait").textContent = chartTime(stats.mean);
+    if (!selected) return;
+    selectedResult = { station, ...stats };
+    stationName.textContent = `${station.name}站`;
+    stationStatus.textContent = statusText[stats.level];
+    stationStatus.dataset.level = stats.level;
+    waitMin.textContent = wholeMinutes(stats.mean);
+    waitSec.textContent = shortSeconds(stats.mean);
+    leftBehind.textContent = stats.remaining;
+    flow.textContent = station.flow;
+    seats.textContent = station.seats;
+  });
+}
+
+function announce() {
+  const { station, mean, remaining } = selectedResult;
+  announcement.textContent = `发车间隔 ${speechTime(state.headway)}。${station.name}站平均候车 ${speechTime(mean)}，发车后滞留 ${remaining} 人。`;
+}
+
+range.addEventListener("input", () => {
+  state.headway = Number(range.value);
+  update();
+});
+range.addEventListener("change", announce);
+presetButtons.forEach((button) => button.addEventListener("click", () => {
+  state.headway = Number(button.dataset.headway);
+  update();
+  announce();
+}));
+document.getElementById("reset").addEventListener("click", () => {
+  Object.assign(state, INITIAL);
+  update();
+  announce();
+});
+
+update();
+</script>
+</body>
+</html>
